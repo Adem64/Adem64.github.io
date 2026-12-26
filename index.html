@@ -8,42 +8,71 @@
   <style>
     * { box-sizing: border-box; }
     body {
-      margin: 0; background: #10131d; color: #f3f4f6;
+      margin: 0;
+      background: #10131d;
+      color: #f3f4f6;
       font-family: Arial, sans-serif;
     }
-    main { max-width: 760px; margin: auto; padding: 28px 16px; }
+    main {
+      max-width: 760px;
+      margin: auto;
+      padding: 28px 16px;
+    }
     h1 { font-size: 32px; margin-bottom: 8px; }
     p { color: #b6bed0; line-height: 1.5; }
     .panel {
-      background: #1b2030; border: 1px solid #343b50;
-      border-radius: 18px; padding: 20px; margin: 20px 0;
+      background: #1b2030;
+      border: 1px solid #343b50;
+      border-radius: 18px;
+      padding: 20px;
+      margin: 20px 0;
     }
-    input, audio { width: 100%; margin: 12px 0; }
+    input, audio {
+      width: 100%;
+      margin: 12px 0;
+    }
     button {
-      background: #7958ed; color: white; border: 0;
-      border-radius: 10px; padding: 13px 18px;
-      font-size: 16px; cursor: pointer; margin: 5px 3px;
+      background: #7958ed;
+      color: white;
+      border: 0;
+      border-radius: 10px;
+      padding: 13px 18px;
+      font-size: 16px;
+      cursor: pointer;
+      margin: 5px 3px;
     }
-    button:disabled { opacity: .45; cursor: default; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { padding: 10px 6px; text-align: left;
-      border-bottom: 1px solid #343b50; }
+    button:disabled {
+      opacity: .45;
+      cursor: default;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 10px 6px;
+      text-align: left;
+      border-bottom: 1px solid #343b50;
+    }
     th { color: #b6a7ff; }
     #status { color: #c4b5fd; }
     .scroll { overflow-x: auto; }
+    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
 <main>
   <h1>Audio Word Timer</h1>
   <p>Transforme ta voix en mots horodatés pour tes montages.</p>
+
   <section class="panel">
     <label for="file">Importer un fichier MP3 ou WAV</label>
     <input id="file" type="file" accept="audio/*,.mp3,.wav">
     <audio id="player" controls hidden></audio>
     <button id="start" disabled>Transcrire l'audio</button>
-    <p id="status">Sélectionne un fichier audio.</p>
+    <p id="status" role="status">Sélectionne un fichier audio.</p>
   </section>
+
   <section class="panel" id="result" hidden>
     <h2>Résultat</h2>
     <p id="count"></p>
@@ -51,17 +80,25 @@
     <button id="csv">Exporter CSV</button>
     <div class="scroll">
       <table>
-        <thead><tr><th>Mot</th><th>Début (s)</th><th>Fin (s)</th></tr></thead>
+        <thead>
+          <tr>
+            <th>Mot</th>
+            <th>Début (s)</th>
+            <th>Fin (s)</th>
+          </tr>
+        </thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
   </section>
 </main>
+
 <script type="module">
   import { pipeline, env } from
     "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2";
 
   env.allowLocalModels = false;
+
   const $ = id => document.getElementById(id);
   let file, playerUrl, transcriber, words = [];
 
@@ -69,21 +106,28 @@
     file = $("file").files[0];
     words = [];
     $("result").hidden = true;
+
     if (playerUrl) URL.revokeObjectURL(playerUrl);
+
     $("start").disabled = !file;
     $("player").hidden = !file;
+
     if (file) {
       playerUrl = URL.createObjectURL(file);
       $("player").src = playerUrl;
     }
+
     $("status").textContent = file
-      ? "Audio prêt : " + file.name : "Sélectionne un fichier.";
+      ? "Audio prêt : " + file.name
+      : "Sélectionne un fichier.";
   };
 
   async function decodeAudio(blob) {
     const context = new AudioContext();
     try {
-      const decoded = await context.decodeAudioData(await blob.arrayBuffer());
+      const decoded = await context.decodeAudioData(
+        await blob.arrayBuffer()
+      );
       const length = Math.ceil(decoded.duration * 16000);
       const offline = new OfflineAudioContext(1, length, 16000);
       const source = offline.createBufferSource();
@@ -99,34 +143,43 @@
 
   $("start").onclick = async () => {
     if (!file) return;
+
     $("start").disabled = true;
     $("file").disabled = true;
     $("result").hidden = true;
+
     try {
       $("status").textContent = "Préparation de l'audio…";
       const audio = await decodeAudio(file);
+
       if (!transcriber) {
         $("status").textContent =
-          "Chargement de Whisper (première utilisation)…";
+          "Chargement du modèle Whisper…";
+
         transcriber = await pipeline(
           "automatic-speech-recognition",
-          "onnx-community/whisper-tiny",
-          { dtype: "q8", device: "wasm" }
+          "onnx-community/whisper-tiny_timestamped",
+          { dtype: "fp32", device: "wasm" }
         );
       }
+
       $("status").textContent = "Transcription en cours…";
+
       const output = await transcriber(audio, {
         return_timestamps: "word",
         task: "transcribe",
         chunk_length_s: 30,
         stride_length_s: 5
       });
+
       words = (output.chunks || []).map(c => ({
         word: c.text.trim(),
-        start: c.timestamp[0],
-        end: c.timestamp[1]
+        start: c.timestamp?.[0] ?? null,
+        end: c.timestamp?.[1] ?? null
       })).filter(c => c.word);
+
       $("rows").replaceChildren();
+
       for (const w of words) {
         const tr = document.createElement("tr");
         for (const v of [w.word, format(w.start), format(w.end)]) {
@@ -136,10 +189,13 @@
         }
         $("rows").appendChild(tr);
       }
+
       $("count").textContent = words.length + " mots détectés";
       $("result").hidden = !words.length;
       $("status").textContent = words.length
-        ? "Transcription terminée." : "Aucune parole détectée.";
+        ? "Transcription terminée."
+        : "Aucune parole détectée.";
+
     } catch (e) {
       console.error(e);
       $("status").textContent = "Erreur : " + e.message;
@@ -152,6 +208,7 @@
   function format(n) {
     return n == null ? "—" : n.toFixed(2);
   }
+
   function download(name, content, type) {
     const url = URL.createObjectURL(new Blob([content], {type}));
     const a = document.createElement("a");
@@ -160,13 +217,22 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  $("txt").onclick = () => download("transcription.txt",
-    words.map(w => `${format(w.start)} - ${format(w.end)} : ${w.word}`).join("\n"),
-    "text/plain;charset=utf-8");
-  $("csv").onclick = () => download("transcription.csv",
+
+  $("txt").onclick = () => download(
+    "transcription.txt",
+    words.map(w =>
+      `${format(w.start)} - ${format(w.end)} : ${w.word}`
+    ).join("\n"),
+    "text/plain;charset=utf-8"
+  );
+
+  $("csv").onclick = () => download(
+    "transcription.csv",
     "mot,debut,fin\n" + words.map(w =>
       `"${w.word.replace(/"/g, '""')}",${w.start ?? ""},${w.end ?? ""}`
-    ).join("\n"), "text/csv;charset=utf-8");
+    ).join("\n"),
+    "text/csv;charset=utf-8"
+  );
 </script>
 </body>
 </html>
