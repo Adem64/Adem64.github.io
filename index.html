@@ -1,172 +1,172 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport"
-        content="width=device-width, initial-scale=1.0">
-  <title>Studio Animation — Crée tes vidéos</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Audio Word Timer</title>
   <style>
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
     body {
-      margin: 0;
-      background: #0c0b14;
-      color: #f5f3ff;
+      margin: 0; background: #10131d; color: #f3f4f6;
       font-family: Arial, sans-serif;
-      line-height: 1.6;
     }
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-      padding: 18px 6%;
-      border-bottom: 1px solid #302a40;
+    main { max-width: 760px; margin: auto; padding: 28px 16px; }
+    h1 { font-size: 32px; margin-bottom: 8px; }
+    p { color: #b6bed0; line-height: 1.5; }
+    .panel {
+      background: #1b2030; border: 1px solid #343b50;
+      border-radius: 18px; padding: 20px; margin: 20px 0;
     }
-    .logo {
-      font-size: 21px;
-      font-weight: bold;
+    input, audio { width: 100%; margin: 12px 0; }
+    button {
+      background: #7958ed; color: white; border: 0;
+      border-radius: 10px; padding: 13px 18px;
+      font-size: 16px; cursor: pointer; margin: 5px 3px;
     }
-    nav { display: flex; gap: 18px; }
-    a { color: inherit; text-decoration: none; }
-    nav a { color: #c4bfd4; font-size: 14px; }
-    .hero {
-      text-align: center;
-      padding: 85px 6% 65px;
-      background: radial-gradient(
-        ellipse at top, #392060, #0c0b14 75%
-      );
-    }
-    .tag {
-      display: inline-block;
-      padding: 6px 15px;
-      border: 1px solid #8255c8;
-      border-radius: 30px;
-      color: #d3baff;
-      font-size: 13px;
-    }
-    h1 {
-      font-size: clamp(36px, 7vw, 72px);
-      line-height: 1.1;
-      margin: 24px auto;
-      max-width: 850px;
-    }
-    .accent { color: #b28aff; }
-    p { color: #c4bfd4; }
-    .hero p {
-      max-width: 580px;
-      margin: 0 auto 28px;
-      font-size: 18px;
-    }
-    .btn {
-      display: inline-block;
-      background: #8954ed;
-      color: white;
-      padding: 14px 26px;
-      border-radius: 12px;
-      font-weight: bold;
-    }
-    .btn:hover { background: #7340d3; }
-    section {
-      max-width: 1000px;
-      margin: auto;
-      padding: 35px 6%;
-    }
-    h2 { font-size: 30px; margin: 0 0 12px; }
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(
-        auto-fit, minmax(200px, 1fr)
-      );
-      gap: 16px;
-      margin-top: 24px;
-    }
-    .card {
-      background: #191625;
-      border: 1px solid #342b46;
-      border-radius: 18px;
-      padding: 24px;
-    }
-    .number {
-      color: #b28aff;
-      font-size: 26px;
-      font-weight: bold;
-    }
-    .guide {
-      background: linear-gradient(135deg, #281a40, #171322);
-      border: 1px solid #60408c;
-      border-radius: 20px;
-      padding: 30px;
-    }
-    footer {
-      text-align: center;
-      padding: 30px 6%;
-      color: #a6a0b7;
-      border-top: 1px solid #302a40;
-      margin-top: 35px;
-      font-size: 14px;
-    }
+    button:disabled { opacity: .45; cursor: default; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 6px; text-align: left;
+      border-bottom: 1px solid #343b50; }
+    th { color: #b6a7ff; }
+    #status { color: #c4b5fd; }
+    .scroll { overflow-x: auto; }
   </style>
 </head>
 <body>
-  <header>
-    <a class="logo" href="#">Studio Animation</a>
-    <nav>
-      <a href="#accueil">Accueil</a>
-      <a href="#methode">Méthode</a>
-      <a href="#guide">Guide</a>
-    </nav>
-  </header>
-
-  <main>
-    <div class="hero" id="accueil">
-      <span class="tag">Création de contenu</span>
-      <h1>Crée tes propres
-        <span class="accent">vidéos d’animation</span>
-      </h1>
-      <p>Découvre comment transformer une idée
-        en une vidéo prête à partager sur
-        TikTok, Instagram et YouTube Shorts.</p>
-      <a class="btn" href="#methode">Découvrir la méthode</a>
+<main>
+  <h1>Audio Word Timer</h1>
+  <p>Transforme ta voix en mots horodatés pour tes montages.</p>
+  <section class="panel">
+    <label for="file">Importer un fichier MP3 ou WAV</label>
+    <input id="file" type="file" accept="audio/*,.mp3,.wav">
+    <audio id="player" controls hidden></audio>
+    <button id="start" disabled>Transcrire l'audio</button>
+    <p id="status">Sélectionne un fichier audio.</p>
+  </section>
+  <section class="panel" id="result" hidden>
+    <h2>Résultat</h2>
+    <p id="count"></p>
+    <button id="txt">Exporter TXT</button>
+    <button id="csv">Exporter CSV</button>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Mot</th><th>Début (s)</th><th>Fin (s)</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
     </div>
+  </section>
+</main>
+<script type="module">
+  import { pipeline, env } from
+    "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2";
 
-    <section id="methode">
-      <h2>De l’idée à la vidéo</h2>
-      <p>Les grandes étapes de création.</p>
-      <div class="cards">
-        <article class="card">
-          <div class="number">01</div>
-          <h3>Imaginer</h3>
-          <p>Choisir une histoire et préparer
-            les scènes de la vidéo.</p>
-        </article>
-        <article class="card">
-          <div class="number">02</div>
-          <h3>Créer</h3>
-          <p>Préparer les visuels et les
-            éléments d’animation.</p>
-        </article>
-        <article class="card">
-          <div class="number">03</div>
-          <h3>Monter</h3>
-          <p>Assembler les scènes, ajouter
-            le son et exporter la vidéo.</p>
-        </article>
-      </div>
-    </section>
+  env.allowLocalModels = false;
+  const $ = id => document.getElementById(id);
+  let file, playerUrl, transcriber, words = [];
 
-    <section id="guide">
-      <div class="guide">
-        <span class="tag">Bientôt disponible</span>
-        <h2>Le guide PDF</h2>
-        <p>Un guide étape par étape pour
-          apprendre à créer tes propres
-          vidéos d’animation.</p>
-      </div>
-    </section>
-  </main>
+  $("file").onchange = () => {
+    file = $("file").files[0];
+    words = [];
+    $("result").hidden = true;
+    if (playerUrl) URL.revokeObjectURL(playerUrl);
+    $("start").disabled = !file;
+    $("player").hidden = !file;
+    if (file) {
+      playerUrl = URL.createObjectURL(file);
+      $("player").src = playerUrl;
+    }
+    $("status").textContent = file
+      ? "Audio prêt : " + file.name : "Sélectionne un fichier.";
+  };
 
-  <footer>© Studio Animation</footer>
+  async function decodeAudio(blob) {
+    const context = new AudioContext();
+    try {
+      const decoded = await context.decodeAudioData(await blob.arrayBuffer());
+      const length = Math.ceil(decoded.duration * 16000);
+      const offline = new OfflineAudioContext(1, length, 16000);
+      const source = offline.createBufferSource();
+      source.buffer = decoded;
+      source.connect(offline.destination);
+      source.start();
+      const rendered = await offline.startRendering();
+      return rendered.getChannelData(0);
+    } finally {
+      await context.close();
+    }
+  }
+
+  $("start").onclick = async () => {
+    if (!file) return;
+    $("start").disabled = true;
+    $("file").disabled = true;
+    $("result").hidden = true;
+    try {
+      $("status").textContent = "Préparation de l'audio…";
+      const audio = await decodeAudio(file);
+      if (!transcriber) {
+        $("status").textContent =
+          "Chargement de Whisper (première utilisation)…";
+        transcriber = await pipeline(
+          "automatic-speech-recognition",
+          "onnx-community/whisper-tiny",
+          { dtype: "q8", device: "wasm" }
+        );
+      }
+      $("status").textContent = "Transcription en cours…";
+      const output = await transcriber(audio, {
+        return_timestamps: "word",
+        task: "transcribe",
+        chunk_length_s: 30,
+        stride_length_s: 5
+      });
+      words = (output.chunks || []).map(c => ({
+        word: c.text.trim(),
+        start: c.timestamp[0],
+        end: c.timestamp[1]
+      })).filter(c => c.word);
+      $("rows").replaceChildren();
+      for (const w of words) {
+        const tr = document.createElement("tr");
+        for (const v of [w.word, format(w.start), format(w.end)]) {
+          const td = document.createElement("td");
+          td.textContent = v;
+          tr.appendChild(td);
+        }
+        $("rows").appendChild(tr);
+      }
+      $("count").textContent = words.length + " mots détectés";
+      $("result").hidden = !words.length;
+      $("status").textContent = words.length
+        ? "Transcription terminée." : "Aucune parole détectée.";
+    } catch (e) {
+      console.error(e);
+      $("status").textContent = "Erreur : " + e.message;
+    } finally {
+      $("start").disabled = false;
+      $("file").disabled = false;
+    }
+  };
+
+  function format(n) {
+    return n == null ? "—" : n.toFixed(2);
+  }
+  function download(name, content, type) {
+    const url = URL.createObjectURL(new Blob([content], {type}));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  $("txt").onclick = () => download("transcription.txt",
+    words.map(w => `${format(w.start)} - ${format(w.end)} : ${w.word}`).join("\n"),
+    "text/plain;charset=utf-8");
+  $("csv").onclick = () => download("transcription.csv",
+    "mot,debut,fin\n" + words.map(w =>
+      `"${w.word.replace(/"/g, '""')}",${w.start ?? ""},${w.end ?? ""}`
+    ).join("\n"), "text/csv;charset=utf-8");
+</script>
 </body>
 </html>
